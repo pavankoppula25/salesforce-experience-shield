@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestShield AI demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a security review, exact and calm.
+   IDEA: a door inspection report: every way in, open or shut.
+   PICTURE: the working scanner: score, findings with one-click fixes, and the live GraphQL request.
+   COLOUR and TYPE: white, black, signal red for exposure, green for closed; Archivo.
+   LAYOUT: modest title, scanner first, live test below. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5d5d5d,#a3a3a3);--line:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f4f4f2,#181818);--red:#e4002b;--orange:light-dark(#b45309,#f59e0b);--amber:light-dark(#9a5b00,#f0b44c);--blue:light-dark(#1d4ed8,#7aa2ff);--green:light-dark(#11733a,#55c983)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1280px;margin:0 auto}
+header.band{border-bottom:6px solid var(--ink);padding-bottom:10px}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:0 0 10px;font-stretch:112%;font-weight:800}
+.lede{color:var(--mute);max-width:72ch;margin:10px 0 0}.note{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{border-top:3px solid var(--ink);padding-top:14px}
+button,input{font:inherit;color:inherit}
+.primary{background:var(--ink);color:var(--bg);border:0;min-height:48px;padding:0 22px;font-weight:700;cursor:pointer;border-radius:4px}
+.ghost{border:1px solid var(--ink);background:transparent;min-height:40px;padding:0 14px;border-radius:4px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.site{border:1px solid var(--line);padding:10px 12px;margin-bottom:12px}
+.site h3{margin:0 0 6px;font-size:16px}
+label.check{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+label.check input{width:20px;height:20px;accent-color:var(--red)}
+.scorebar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-bottom:14px}
+.ring{width:132px;height:132px}
+.ring text{font-family:Archivo,sans-serif}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{border:1px solid var(--line);padding:8px;text-align:center;cursor:pointer;background:var(--bg);min-height:44px}
+.tile b{display:block;font-size:26px;font-stretch:125%}
+.tile[aria-pressed=true]{border:2px solid var(--ink)}
+@media(max-width:600px){.scorebar{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.f{border:1px solid var(--line);border-left:5px solid var(--mute);padding:10px 12px;margin-top:10px}
+.f.Critical{border-left-color:var(--red)}.f.High{border-left-color:var(--orange)}.f.Medium{border-left-color:var(--amber)}.f.Low{border-left-color:var(--blue)}.f.Pass{border-left-color:var(--green)}
+.pill{display:inline-block;padding:1px 8px;border-radius:3px;color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+.pill.Critical{background:var(--red)}.pill.High{background:#c2410c}.pill.Medium{background:#a16207}.pill.Low{background:#2563eb}.pill.Pass{background:#15803d}
+.f p{margin:6px 0 0}.f .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.empty{padding:16px;border:1px dashed var(--line);margin-top:10px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);padding:12px;margin:8px 0 0}
+.probe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:800px){.probe{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-size:22px;font-weight:800;font-stretch:112%;margin:8px 0}
+.verdict.open{color:var(--red)}.verdict.closed{color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink);padding:6px}td{border-bottom:1px solid var(--line);padding:8px 6px}td.n{text-align:right;font-variant-numeric:tabular-nums}.leak{color:var(--red);font-weight:700}
+@media(prefers-reduced-motion:no-preference){.f{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style></head>
+<body>
+<header class="band">
+  <h1>GuestShield AI: what can anonymous visitors to your Salesforce sites reach?</h1>
+  <p class="lede">Attackers are mass-scanning public Experience Cloud sites and pulling data through guest users with too much access, including through the GraphQL endpoint on newer LWR sites. Change the sample org's settings on the left, run the scan, then click <b>Apply fix</b> on each finding to watch the score recover.</p>
+  <p class="note">Simulation: the same rules as the Apex scanner, running in your browser against a made-up org. No real site is contacted.</p>
+</header>
+<main>
+<section class="band grid">
+  <div class="panel">
+    <h2>Sample org settings</h2>
+    <div id="settings"></div>
+    <button class="primary" id="scan" type="button">Run scan</button>
+    <button class="ghost" id="reset" type="button" style="margin-left:8px">Reset</button>
+  </div>
+  <div class="panel">
+    <div class="scorebar"><svg class="ring" id="ring" viewBox="0 0 132 132" role="img" aria-label="Score"></svg><div><div class="tiles" id="tiles"></div><p id="summary" style="margin:10px 0 0"></p></div></div>
+    <div id="findings"></div>
+  </div>
+</section>
+<section class="band">
+  <div class="panel">
+    <h2>Live test: the anonymous GraphQL request</h2>
+    <p class="note">On LWR sites, Experience Builder's <b>Allow guest users to access public APIs</b> preference opens GraphQL to guests. Apex can't read that preference, so GuestShield AI sends the attacker's request to your own site and asks for record counts only.</p>
+    <div class="probe">
+      <div><b>Request sent</b><pre id="req"></pre></div>
+      <div><b>What came back</b><div id="res"></div></div>
+    </div>
+    <button class="primary" id="probe" type="button" style="margin-top:12px">Run live test on Customer Help</button>
+  </div>
+</section>
+</main>
+<script>
+{
+const SENSITIVE = ['account','contact','lead','case','opportunity','contract','order','user','contentversion','contentdocument','asset','individual','quote','invoice','financialaccount','insurancepolicy','claim'];
+const FIELD_RE = /(ssn|social|tax_?id|tin__|birth|dob|passport|licen[cs]e|account_?num|acct|routing|iban|card|cvv|income|salary|balance|credit|medical|diagnos|health|password|secret|token|pin__)/i;
+const FORM = ['case','lead'];
+const DEFAULTS = () => ({
+  publicApis: true,
+  sites: [
+    {name:'Customer Help', type:'LWR', profile:'Customer Help Profile', apiEnabled:true, supportApi:false, selfReg:true,
+     objects:[{o:'Contact',read:true,create:false,viewAll:true,ext:'Read'},{o:'Account',read:true,create:true,viewAll:false,ext:'Private'},{o:'Case',read:true,create:true,viewAll:false,ext:'Private'},{o:'Knowledge__kav',read:true,create:false,viewAll:false,ext:'Read'}],
+     fields:['Contact.Birthdate','Contact.SSN__c','Account.Account_Number__c']},
+    {name:'Partner Portal', type:'Aura', profile:'Partner Portal Profile', apiEnabled:false, supportApi:true, selfReg:false,
+     objects:[{o:'Lead',read:false,create:true,viewAll:false,ext:'Private'},{o:'Product2',read:true,create:false,viewAll:false,ext:'Read'}],
+     fields:[]}
+  ]
+});
+let org = DEFAULTS(), findings = [], filter = 'All', scanned = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sens = o => SENSITIVE.includes(o.toLowerCase());
+const RANK = {Critical:0,High:1,Medium:2,Low:3,Pass:4}, PTS = {Critical:25,High:10,Medium:4,Low:1};
+
+function evaluate() {
+  const out = [];
+  const add = (sev, code, site, title, detail, fix, apply) => out.push({sev, code, site, title, detail, fix, apply});
+  org.sites.forEach((s, si) => {
+    if (s.apiEnabled) add('Critical','GS01',s.name,'Guest user has API Enabled',`Anonymous visitors can call Salesforce APIs (Aura, GraphQL) as the guest user. This is the access attackers are using.`,`Setup → Profiles → "${s.profile}" → System Permissions → uncheck API Enabled.`,() => s.apiEnabled = false);
+    s.objects.forEach(oa => {
+      if (oa.read && sens(oa.o)) add(oa.viewAll ? 'Critical' : 'High','GS02',s.name,`Guest can read ${oa.o}${oa.viewAll ? ' with View All' : ''}`,`Anonymous visitors can read ${oa.o} records shared with the guest user${oa.viewAll ? ', and View All exposes every record' : ''}.`,`Remove Read${oa.viewAll ? ' and View All' : ''} on ${oa.o} from "${s.profile}".`,() => { oa.read = false; oa.viewAll = false; });
+      else if (oa.read) add('Low','GS09',s.name,`Guest can read ${oa.o}`,`Confirm the site needs anonymous access to ${oa.o}.`,`Remove Read on ${oa.o} if it isn't needed.`,() => oa.read = false);
+      if (oa.create && sens(oa.o) && !FORM.includes(oa.o.toLowerCase())) add('Medium','GS04',s.name,`Guest can create ${oa.o} records`,`Anonymous visitors can create ${oa.o} records.`,`Remove Create on ${oa.o} unless a public form needs it.`,() => oa.create = false);
+      if (oa.read && sens(oa.o) && oa.ext !== 'Private') add('Medium','GS05',s.name,`External sharing default for ${oa.o} is ${oa.ext}`,`Self-registered portal users would get ${oa.ext} access to every ${oa.o}.`,`Sharing Settings → set Default External Access for ${oa.o} to Private.`,() => oa.ext = 'Private');
+    });
+    const f = s.fields.filter(x => FIELD_RE.test(x.split('.')[1]));
+    if (f.length) add('High','GS03',s.name,`Guest can read ${f.length} sensitive field${f.length === 1 ? '' : 's'}`,`Field-level security exposes: ${f.join(', ')}.`,`Remove Read on these fields from "${s.profile}".`,() => s.fields = []);
+    if (s.supportApi) add('Medium','GS07',s.name,'Guest Support API is on','Unauthenticated visitors can call the Support API on this site.',`Setup → Sites → ${s.name} → turn off the guest Support API.`,() => s.supportApi = false);
+    if (s.selfReg) add('Medium','GS06',s.name,'Self-registration is on','Data exposed to guests can be used to self-register and turn a guest exposure into a logged-in session.','Experience Builder → Administration → Login & Registration → turn off self-registration if not needed.',() => s.selfReg = false);
+  });
+  const lwr = org.sites[0];
+  if (org.publicApis) {
+    const leaking = lwr.objects.filter(oa => oa.read && sens(oa.o));
+    add(leaking.length ? 'Critical' : 'Medium','GS08',lwr.name, leaking.length ? 'Anonymous GraphQL returns records' : 'Public APIs are open to anonymous visitors', leaking.length ? `An anonymous request returned counts for: ${leaking.map(x => x.o + ' (' + count(x.o) + ')').join(', ')}.` : 'The site answers anonymous GraphQL requests, but no tested object returned records.','Experience Builder → Workspaces → Administration → Preferences → uncheck "Allow guest users to access public APIs".',() => org.publicApis = false);
+  } else add('Pass','GS08',lwr.name,'Anonymous GraphQL requests are blocked','The live test got 401 INSUFFICIENT_ACCESS.','No action needed.',null);
+  return out.sort((a,b) => RANK[a.sev] - RANK[b.sev]);
+}
+const count = o => ({Contact:48210,Account:12930,Case:88404}[o] || 0);
+const score = () => Math.max(0, 100 - findings.reduce((n,f) => n + (PTS[f.sev] || 0), 0));
+const grade = s => s >= 90 ? 'A' : s >= 80 ? 'B' : s >= 70 ? 'C' : s >= 60 ? 'D' : 'F';
+
+function renderSettings() {
+  const box = (label, on, key) => `<label class="check"><input type="checkbox" data-k="${key}" ${on ? 'checked' : ''}> ${esc(label)}</label>`;
+  $('settings').innerHTML = `<div class="site"><h3>Experience Builder</h3>${box('Allow guest users to access public APIs (Customer Help)', org.publicApis, 'publicApis')}</div>` +
+    org.sites.map((s,i) => `<div class="site"><h3>${esc(s.name)} <span class="note">${esc(s.type)} site</span></h3>${box('Guest profile: API Enabled', s.apiEnabled, i+'.apiEnabled')}${box('Guest Support API', s.supportApi, i+'.supportApi')}${box('Self-registration', s.selfReg, i+'.selfReg')}${s.objects.map((oa,j) => box(`Guest can read ${oa.o}${oa.viewAll ? ' (View All)' : ''}`, oa.read, i+'.o.'+j)).join('')}${s.fields.length ? `<p class="note">Sensitive fields readable: ${esc(s.fields.join(', '))}</p>` : ''}</div>`).join('');
+}
+$('settings').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  if (k === 'publicApis') org.publicApis = e.target.checked;
+  else { const [i, a, j] = k.split('.'); const s = org.sites[+i]; if (a === 'o') { s.objects[+j].read = e.target.checked; if (!e.target.checked) s.objects[+j].viewAll = false; } else s[a] = e.target.checked; }
+  if (scanned) runScan(); renderProbeRequest();
+});
+
+function ring(sc) {
+  const r = 56, c = 2 * Math.PI * r, col = sc >= 80 ? 'var(--green)' : sc >= 60 ? 'var(--amber)' : 'var(--red)';
+  $('ring').innerHTML = `<circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/>` + (scanned ? `<circle cx="66" cy="66" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-dasharray="${c * sc / 100} ${c}" transform="rotate(-90 66 66)" stroke-linecap="butt"/>` : '') +
+    `<text x="66" y="66" text-anchor="middle" font-size="36" font-weight="800" fill="var(--ink)">${scanned ? sc : '–'}</text><text x="66" y="90" text-anchor="middle" font-size="14" fill="var(--mute)">${scanned ? 'Grade ' + grade(sc) : 'not scanned'}</text>`;
+}
+function runScan() { scanned = true; findings = evaluate(); render(); }
+function render() {
+  const sc = score(); ring(sc);
+  const counts = s => findings.filter(f => f.sev === s).length;
+  $('tiles').innerHTML = ['Critical','High','Medium','Low'].map(s => `<button type="button" class="tile" data-s="${s}" aria-pressed="${filter === s}"><b style="color:${s === 'Critical' ? 'var(--red)' : 'inherit'}">${scanned ? counts(s) : '–'}</b>${s}</button>`).join('');
+  if (!scanned) { $('summary').textContent = 'Run the scan to see what guest users can reach.'; $('findings').innerHTML = ''; return; }
+  const ch = counts('Critical') + counts('High');
+  $('summary').textContent = `Scanned ${org.sites.length} public sites. Score ${sc}/100 (${grade(sc)}). ` + (ch ? `${counts('Critical')} critical and ${counts('High')} high findings.` : 'No critical or high guest exposure found.');
+  const shown = findings.map((f,i) => ({f,i})).filter(({f}) => filter === 'All' || f.sev === filter);
+  $('findings').innerHTML = shown.length ? shown.map(({f,i}) => `<div class="f ${f.sev}"><div class="row"><div><span class="pill ${f.sev}">${f.sev}</span><b>${esc(f.title)}</b> <span class="note">· ${esc(f.site)} · ${f.code}</span></div>${f.apply ? `<button class="ghost" type="button" data-fix="${i}">Apply fix</button>` : ''}</div><p>${esc(f.detail)}</p><p><b>Fix:</b> ${esc(f.fix)}</p></div>`).join('') : '<div class="empty note">No findings in this view.</div>';
+}
+$('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (!b || !scanned) return; filter = filter === b.dataset.s ? 'All' : b.dataset.s; render(); });
+$('findings').addEventListener('click', e => { const i = e.target.dataset.fix; if (i == null) return; findings[+i].apply(); renderSettings(); runScan(); renderProbeRequest(); });
+$('scan').addEventListener('click', runScan);
+$('reset').addEventListener('click', () => { org = DEFAULTS(); scanned = false; filter = 'All'; findings = []; renderSettings(); render(); renderProbeRequest(); $('res').innerHTML = '<p class="note">Not run yet.</p>'; });
+
+const OBJ = ['Account','Case','Contact','Lead','Opportunity','User'];
+function renderProbeRequest() {
+  $('req').textContent = `POST https://acme-sample.my.site.com/help/webruntime/api/services/data/v62.0/graphql?asGuest=true&language=en-US&htmlEncode=false
+Content-Type: application/json
+(no session, exactly like an anonymous visitor)
+
+{"operationName":"gsProbe",
+ "query":"query gsProbe { uiapi { query { Contact(first: 1) { totalCount } } } }"}
+
+…repeated for: ${OBJ.join(', ')}`;
+}
+$('probe').addEventListener('click', () => {
+  if (!org.publicApis) { $('res').innerHTML = `<p class="verdict closed">Closed: 401 INSUFFICIENT_ACCESS</p><p>The site rejects anonymous GraphQL requests. "Allow guest users to access public APIs" is off.</p><p class="note">Result saved as a Pass finding (GS08).</p>`; return; }
+  const rows = OBJ.map(o => { const oa = org.sites[0].objects.find(x => x.o === o); const n = oa && oa.read ? count(o) : 0; return {o, n}; });
+  const leaking = rows.filter(r => r.n > 0).length;
+  $('res').innerHTML = `<p class="verdict open">Open: 200 OK</p><p>${leaking ? `${leaking} of ${rows.length} objects returned records to an anonymous visitor. Attackers can page through all of them.` : 'The site answers anonymous GraphQL requests, but no tested object returned records.'}</p><table><thead><tr><th>Object</th><th style="text-align:right">Anonymous visitor sees</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.o}</td><td class="n ${r.n ? 'leak' : ''}">${r.n ? r.n.toLocaleString('en-US') + ' records' : 'Nothing'}</td></tr>`).join('')}</tbody></table><p class="note">Counts only; the test never reads record data. Sample numbers.</p>`;
+});
+renderSettings(); render(); renderProbeRequest(); $('res').innerHTML = '<p class="note">Not run yet.</p>';
+}
+</script>
+</body>
+</html>

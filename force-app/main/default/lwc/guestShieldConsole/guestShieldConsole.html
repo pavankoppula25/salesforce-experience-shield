@@ -1,0 +1,115 @@
+<template>
+    <lightning-card title="GuestShield AI" icon-name="utility:shield">
+        <p slot="actions" class="slds-text-body_small slds-text-color_weak">What can anonymous visitors to your public sites reach?</p>
+        <lightning-tabset variant="scoped">
+            <lightning-tab label="Scan">
+                <div class="slds-p-horizontal_small">
+                    <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_small">
+                        <div class="slds-col slds-grow-none">
+                            <lightning-button variant="brand" label="Run scan" icon-name="utility:search" onclick={handleScan} disabled={busy}></lightning-button>
+                        </div>
+                        <div class="slds-col slds-grow-none">
+                            <lightning-button label="Scan weekly" icon-name="utility:clock" onclick={handleSchedule} disabled={busy}></lightning-button>
+                        </div>
+                        <div class="slds-col slds-text-color_weak slds-text-body_small">
+                            Reads setup data only (guest profiles, permissions, sharing defaults). It never reads customer records.
+                        </div>
+                    </div>
+                    <template lwc:if={busy}>
+                        <lightning-spinner alternative-text="Scanning" size="small"></lightning-spinner>
+                    </template>
+                    <template lwc:if={scan}>
+                        <div class="slds-grid slds-wrap slds-gutters_small slds-m-top_medium">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                                <div class={scoreBoxClass}>
+                                    <p class="score">{scan.score}<span class="outof">/100</span></p>
+                                    <p class="grade">Grade {scan.grade}</p>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-3">
+                                <div class="slds-grid slds-wrap slds-gutters_x-small">
+                                    <template for:each={tiles} for:item="t">
+                                        <div key={t.label} class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                                            <button class={t.className} data-sev={t.sev} onclick={handleFilter}>
+                                                <span class="tile-num">{t.count}</span><span>{t.label}</span>
+                                            </button>
+                                        </div>
+                                    </template>
+                                </div>
+                                <p class="slds-m-top_small">{scan.summary}</p>
+                                <template for:each={scan.warnings} for:item="w">
+                                    <p key={w} class="slds-text-color_weak slds-text-body_small">⚠ {w}</p>
+                                </template>
+                            </div>
+                        </div>
+
+                        <h3 class="slds-text-heading_small slds-m-top_medium">Findings {filterLabel}</h3>
+                        <template lwc:if={hasFindings}>
+                            <template for:each={visibleFindings} for:item="f">
+                                <div key={f.key} class={f.boxClass}>
+                                    <div class="slds-grid slds-grid_vertical-align-center slds-gutters_x-small">
+                                        <div class="slds-col slds-grow-none"><span class={f.pillClass}>{f.severity}</span></div>
+                                        <div class="slds-col"><b>{f.title}</b> <span class="slds-text-color_weak">· {f.siteName} · {f.checkCode}</span></div>
+                                    </div>
+                                    <p class="slds-m-top_x-small">{f.detail}</p>
+                                    <p class="slds-m-top_x-small"><b>Fix:</b> {f.fix}</p>
+                                </div>
+                            </template>
+                        </template>
+                        <template lwc:else>
+                            <p class="slds-text-color_weak slds-m-top_x-small">No findings in this view.</p>
+                        </template>
+                    </template>
+                    <template lwc:else>
+                        <p class="slds-m-top_medium slds-text-color_weak">Run a scan to see what guest users on your public sites can reach.</p>
+                    </template>
+                </div>
+            </lightning-tab>
+
+            <lightning-tab label="Live test">
+                <div class="slds-p-horizontal_small">
+                    <p class="slds-text-color_weak">
+                        Sends the same anonymous GraphQL request attackers send to Lightning Web Runtime (LWR) sites, and asks only for record counts, never record data.
+                        It only runs against this org's own sites and needs a Remote Site Setting for the site's domain.
+                    </p>
+                    <div class="slds-grid slds-wrap slds-gutters_small slds-grid_vertical-align-end slds-m-top_small">
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                            <lightning-combobox label="Site" options={siteOptions} value={probeSite} onchange={handleProbeSite} placeholder="Run a scan to list sites"></lightning-combobox>
+                        </div>
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                            <lightning-input label="Site URL" value={probeUrl} onchange={handleProbeUrl} placeholder="https://yourdomain.my.site.com/support"></lightning-input>
+                        </div>
+                        <div class="slds-col slds-grow-none">
+                            <lightning-button variant="brand" label="Run live test" onclick={handleProbe} disabled={busy}></lightning-button>
+                        </div>
+                    </div>
+                    <template lwc:if={probe}>
+                        <div class={probeBoxClass}>
+                            <p class="big">{probeHeadline}</p>
+                            <p>{probe.message}</p>
+                            <template lwc:if={probe.endpoint}>
+                                <p class="slds-text-body_small slds-text-color_weak mono">{probe.endpoint}</p>
+                            </template>
+                            <template lwc:if={hasProbeObjects}>
+                                <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-top_small">
+                                    <thead><tr><th>Object</th><th>Anonymous visitor sees</th></tr></thead>
+                                    <tbody>
+                                        <template for:each={probeRows} for:item="o">
+                                            <tr key={o.objectName}><td>{o.objectName}</td><td class={o.cellClass}>{o.text}</td></tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </lightning-tab>
+
+            <lightning-tab label="History" onactive={loadHistory}>
+                <div class="slds-p-horizontal_small">
+                    <lightning-datatable key-field="id" data={history} columns={historyColumns} hide-checkbox-column></lightning-datatable>
+                </div>
+            </lightning-tab>
+        </lightning-tabset>
+    </lightning-card>
+</template>

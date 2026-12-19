@@ -1,0 +1,28 @@
+.score-box { text-align: center; padding: 1rem; border-radius: 0.5rem; color: #fff; }
+.score-good { background: #15803d; }
+.score-warn { background: #a16207; }
+.score-bad { background: #b91c1c; }
+.score { font-size: 3rem; font-weight: 800; line-height: 1; margin: 0; }
+.outof { font-size: 1rem; font-weight: 500; }
+.grade { font-size: 1.125rem; margin: 0.25rem 0 0; }
+.tile { width: 100%; display: flex; flex-direction: column; align-items: center; border: 1px solid #d8dde6; border-radius: 0.5rem; background: #fff; padding: 0.5rem; cursor: pointer; min-height: 44px; }
+.tile-active { border: 2px solid #0176d3; background: #eef4ff; }
+.tile-num { font-size: 1.5rem; font-weight: 700; }
+.finding { border: 1px solid #d8dde6; border-left: 4px solid #706e6b; border-radius: 0.25rem; padding: 0.75rem; margin-top: 0.5rem; }
+.f-Critical { border-left-color: #b91c1c; }
+.f-High { border-left-color: #c2410c; }
+.f-Medium { border-left-color: #a16207; }
+.f-Low { border-left-color: #2563eb; }
+.f-Pass { border-left-color: #15803d; }
+.pill { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 0.25rem; color: #fff; font-weight: 700; font-size: 0.75rem; }
+.p-Critical { background: #b91c1c; }
+.p-High { background: #c2410c; }
+.p-Medium { background: #a16207; }
+.p-Low { background: #2563eb; }
+.p-Pass { background: #15803d; }
+.probe { margin-top: 1rem; padding: 0.75rem; border-radius: 0.25rem; border: 1px solid #d8dde6; border-left: 4px solid #706e6b; }
+.probe-open { border-left-color: #b91c1c; }
+.probe-closed { border-left-color: #15803d; }
+.big { font-size: 1.125rem; font-weight: 700; }
+.mono { font-family: monospace; word-break: break-all; }
+.leak { color: #b91c1c; font-weight: 700; }
